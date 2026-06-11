@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>李子熙打地鼠</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #130a24;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    color: #e0d8ef;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .title {
+    font-size: 28px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #c084fc, #a855f7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 4px;
+  }
+
+
+  .back-link{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:12px 30px;border-radius:24px;
+    background:linear-gradient(135deg,#6d28d9,#4c1d95);
+    border:2px solid rgba(196,181,253,0.5);
+    color:#ede9fe;font-size:20px;font-weight:800;letter-spacing:3px;
+    cursor:pointer;text-decoration:none;transition:all .25s;
+    box-shadow:0 4px 20px rgba(109,40,217,0.4),0 0 40px rgba(139,92,246,0.15);
+    font-family:inherit;line-height:1;
+  }
+  .back-link:hover{
+    background:linear-gradient(135deg,#7c3aed,#5b21b6);
+    border-color:#ddd6fe;color:#fff;
+    box-shadow:0 6px 28px rgba(124,58,237,0.6),0 0 60px rgba(139,92,246,0.25);
+    transform:translateY(-2px);
+  }
+  .back-link:active{transform:translateY(0)}
+
+  .stat-box .label { color: #9580b8; }
+  .stat-box .value { font-weight: 700; font-size: 20px; color: #c084fc; min-width: 28px; text-align: right; }
+  .stat-box.time .value { color: #e9d5ff; }
+  .stat-box.best .value { color: #e9d5ff; }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    padding: 32px;
+    background: rgba(168, 85, 247, 0.06);
+    border: 2px solid rgba(168, 85, 247, 0.12);
+    border-radius: 20px;
+    box-shadow: 0 0 60px rgba(168, 85, 247, 0.1);
+    position: relative;
+  }
+
+  .hole {
+    width: 110px;
+    height: 130px;
+    position: relative;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .hole-bg {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100px;
+    height: 36px;
+    background: radial-gradient(ellipse at center, #0d0619 0%, #1a0e30 70%, transparent 100%);
+    border-radius: 50%;
+    z-index: 3;
+  }
+
+  .mole-wrap {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80px;
+    height: 80px;
+    overflow: hidden;
+    z-index: 2;
+  }
+
+  .mole {
+    width: 80px;
+    height: 80px;
+    position: absolute;
+    bottom: -80px;
+    transition: bottom 0.18s ease-out;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mole.show {
+    bottom: 0;
+  }
+
+  .mole.whacked {
+    bottom: -80px;
+    transition: bottom 0.12s ease-in;
+  }
+
+  .mole-body {
+    width: 64px;
+    height: 64px;
+    background: linear-gradient(180deg, #a78bca 0%, #7c3aed 100%);
+    border-radius: 50% 50% 45% 45%;
+    position: relative;
+    box-shadow: 0 4px 16px rgba(168, 85, 247, 0.3);
+  }
+
+  .mole-body .eyes {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 14px;
+  }
+
+  .mole-body .eye {
+    width: 10px;
+    height: 12px;
+    background: #fff;
+    border-radius: 50%;
+    position: relative;
+  }
+
+  .mole-body .eye::after {
+    content: '';
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    background: #130a24;
+    border-radius: 50%;
+    top: 4px;
+    left: 3px;
+  }
+
+  .mole-body .nose {
+    position: absolute;
+    top: 34px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 10px;
+    height: 8px;
+    background: #d8b4fe;
+    border-radius: 50%;
+  }
+
+  .mole-body .mouth {
+    position: absolute;
+    top: 42px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 16px;
+    height: 8px;
+    border-bottom: 2px solid #d8b4fe;
+    border-radius: 0 0 50% 50%;
+  }
+
+  .mole.whacked .mole-body {
+    background: linear-gradient(180deg, #8b7aa0 0%, #5b21b6 100%);
+  }
+  .mole.whacked .eye {
+    height: 3px;
+    border-radius: 2px;
+  }
+  .mole.whacked .eye::after { display: none; }
+  .mole.whacked .mouth {
+    top: 40px;
+    height: 10px;
+    border-bottom: none;
+    border-top: 2px solid #d8b4fe;
+    border-radius: 50% 50% 0 0;
+  }
+
+  /* hit spark */
+  .spark {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 28px;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 10;
+  }
+  .spark.pop {
+    animation: sparkPop 0.5s ease-out forwards;
+  }
+  @keyframes sparkPop {
+    0%   { opacity: 1; transform: translateX(-50%) scale(0.5); }
+    50%  { opacity: 1; transform: translateX(-50%) scale(1.3); }
+    100% { opacity: 0; transform: translateX(-50%) scale(1.6) translateY(-20px); }
+  }
+
+  /* score flyup */
+  .flyup {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 20px;
+    font-weight: 800;
+    color: #c084fc;
+    pointer-events: none;
+    z-index: 10;
+    opacity: 0;
+  }
+  .flyup.pop {
+    animation: flyUp 0.7s ease-out forwards;
+  }
+  @keyframes flyUp {
+    0%   { opacity: 1; transform: translateX(-50%) translateY(0); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-50px); }
+  }
+
+  /* overlay */
+  .overlay {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(19, 10, 36, 0.85);
+    border-radius: 20px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    z-index: 20;
+  }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+
+  .overlay-title {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: 2px;
+  }
+  .overlay-title.ready {
+    background: linear-gradient(135deg, #c084fc, #a855f7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .overlay-title.over { color: #f87171; }
+
+  .overlay-sub { font-size: 15px; color: #9580b8; }
+
+  .btn {
+    margin-top: 6px;
+    padding: 10px 32px;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    background: linear-gradient(135deg, #c084fc, #a855f7);
+    color: #fff;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(168,85,247,0.4); }
+  .btn:active { transform: translateY(0); }
+
+  /* difficulty indicator */
+  .level-bar {
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #6b5a85;
+  }
+  .level-pip {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(168, 85, 247, 0.2);
+    transition: background 0.3s;
+  }
+  .level-pip.active { background: #a855f7; box-shadow: 0 0 8px rgba(168, 85, 247, 0.5); }
+
+  @media (max-width: 500px) {
+    .header { gap: 12px; }
+    .title { font-size: 22px; letter-spacing: 2px; }
+    .board { gap: 10px; padding: 16px; }
+    .hole { width: 90px; height: 108px; }
+    .hole-bg { width: 82px; height: 26px; }
+    .mole-wrap { width: 66px; height: 66px; }
+    .mole { width: 66px; height: 66px; }
+    .mole-body { width: 54px; height: 54px; }
+    .mole-body .eyes { top: 17px; gap: 10px; }
+    .mole-body .eye { width: 8px; height: 10px; }
+    .mole-body .eye::after { width: 4px; height: 4px; top: 3px; left: 2px; }
+    .mole-body .nose { top: 29px; width: 8px; height: 6px; }
+    .mole-body .mouth { top: 35px; width: 13px; }
+    .stat-box { padding: 4px 10px; font-size: 13px; }
+    .stat-box .value { font-size: 16px; }
+
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="title">李子熙打地鼠</div>
+  <div class="stat-box">
+    <span class="label">分数</span>
+    <span class="value" id="score">0</span>
+  </div>
+  <div class="stat-box time">
+    <span class="label">时间</span>
+    <span class="value" id="timer">30</span>
+  </div>
+  <div class="stat-box best">
+    <span class="label">最高</span>
+    <span class="value" id="best">0</span>
+  </div>
+</div>
+
+<div class="board" id="board">
+  <!-- 9 holes generated by JS -->
+  <div class="overlay show" id="startOverlay">
+    <div class="overlay-title ready">李子熙打地鼠</div>
+    <div class="overlay-sub">30秒内打到尽可能多的地鼠</div>
+    <button class="btn" id="startBtn">开始游戏</button>
+  </div>
+  <div class="overlay" id="overOverlay">
+    <div class="overlay-title over">时间到！</div>
+    <div class="overlay-sub" id="finalText">得分：0</div>
+    <button class="btn" id="restartBtn">再来一局</button>
+  </div>
+</div>
+
+<div class="level-bar">
+  <span>难度</span>
+  <div class="level-pip" data-l="0"></div>
+  <div class="level-pip" data-l="1"></div>
+  <div class="level-pip" data-l="2"></div>
+  <div class="level-pip" data-l="3"></div>
+  <div class="level-pip" data-l="4"></div>
+  <div class="level-pip" data-l="5"></div>
+  <div class="level-pip" data-l="6"></div>
+  <div class="level-pip" data-l="7"></div>
+  <div class="level-pip" data-l="8"></div>
+</div>
+
+<script>
+(() => {
+  // --- Config ---
+  const HOLES = 9;
+  const GAME_TIME = 30; // seconds
+  const BASE_POP_INTERVAL = 1200; // ms between pops at start
+  const MIN_POP_INTERVAL = 400;
+  const BASE_STAY = 1200; // ms mole stays visible
+  const MIN_STAY = 400;
+  const SPEED_RAMP_TIME = 25000; // ms to reach max difficulty
+
+  // --- Elements ---
+  const board = document.getElementById('board');
+  const scoreEl = document.getElementById('score');
+  const timerEl = document.getElementById('timer');
+  const bestEl = document.getElementById('best');
+  const startOverlay = document.getElementById('startOverlay');
+  const overOverlay = document.getElementById('overOverlay');
+  const finalText = document.getElementById('finalText');
+
+  // --- State ---
+  let score, best, running, timeLeft, gameTimerId, popTimerId;
+  let activeMoles = new Set();
+  let startTime;
+
+  best = parseInt(localStorage.getItem('mole_best') || '0', 10);
+  bestEl.textContent = best;
+
+  // --- Build holes ---
+  const holeEls = [];
+  for (let i = 0; i < HOLES; i++) {
+    const hole = document.createElement('div');
+    hole.className = 'hole';
+    hole.innerHTML = `
+      <div class="mole-wrap">
+        <div class="mole" data-idx="${i}">
+          <div class="mole-body">
+            <div class="eyes"><div class="eye"></div><div class="eye"></div></div>
+            <div class="nose"></div>
+            <div class="mouth"></div>
+          </div>
+        </div>
+      </div>
+      <div class="hole-bg"></div>
+      <div class="spark"></div>
+      <div class="flyup"></div>
+    `;
+    // insert before overlay
+    board.insertBefore(hole, startOverlay);
+    holeEls.push(hole);
+
+    // click handler
+    const moleEl = hole.querySelector('.mole');
+    const onWhack = (e) => {
+      e.preventDefault();
+      if (!running) return;
+      const idx = parseInt(moleEl.dataset.idx);
+      if (!activeMoles.has(idx)) return;
+      whack(idx, hole);
+    };
+    moleEl.addEventListener('mousedown', onWhack);
+    moleEl.addEventListener('touchstart', onWhack, { passive: false });
+  }
+
+  // --- Helpers ---
+  function getDifficulty() {
+    const elapsed = startTime ? (Date.now() - startTime) : 0;
+    return Math.min(1, elapsed / SPEED_RAMP_TIME);
+  }
+
+  function getPopInterval() {
+    return Math.max(MIN_POP_INTERVAL, BASE_POP_INTERVAL - (BASE_POP_INTERVAL - MIN_POP_INTERVAL) * getDifficulty());
+  }
+
+  function getStayTime() {
+    return Math.max(MIN_STAY, BASE_STAY - (BASE_STAY - MIN_STAY) * getDifficulty());
+  }
+
+  function updateLevelPips() {
+    const d = getDifficulty();
+    const count = Math.round(d * 8);
+    document.querySelectorAll('.level-pip').forEach(p => {
+      const l = parseInt(p.dataset.l);
+      p.classList.toggle('active', l <= count);
+    });
+  }
+
+  // --- Whack ---
+  function whack(idx, holeEl) {
+    activeMoles.delete(idx);
+    const moleEl = holeEl.querySelector('.mole');
+    moleEl.classList.remove('show');
+    moleEl.classList.add('whacked');
+
+    score += 1;
+    scoreEl.textContent = score;
+
+    // spark effect
+    const spark = holeEl.querySelector('.spark');
+    spark.textContent = '💥';
+    spark.classList.remove('pop');
+    void spark.offsetWidth;
+    spark.classList.add('pop');
+
+    // flyup score
+    const flyup = holeEl.querySelector('.flyup');
+    flyup.textContent = '+1';
+    flyup.classList.remove('pop');
+    void flyup.offsetWidth;
+    flyup.classList.add('pop');
+
+    // reset mole after animation
+    setTimeout(() => {
+      moleEl.classList.remove('whacked');
+    }, 300);
+  }
+
+  // --- Pop a mole ---
+  function popMole() {
+    if (!running) return;
+
+    // pick a random inactive hole
+    const available = [];
+    for (let i = 0; i < HOLES; i++) {
+      if (!activeMoles.has(i)) available.push(i);
+    }
+    if (available.length === 0) return;
+
+    const idx = available[Math.floor(Math.random() * available.length)];
+    activeMoles.add(idx);
+
+    const holeEl = holeEls[idx];
+    const moleEl = holeEl.querySelector('.mole');
+    moleEl.classList.remove('whacked');
+    moleEl.classList.add('show');
+
+    // auto hide after stay time
+    const stay = getStayTime();
+    setTimeout(() => {
+      if (!activeMoles.has(idx)) return;
+      activeMoles.delete(idx);
+      moleEl.classList.remove('show');
+    }, stay);
+
+    // schedule next pop
+    schedulePop();
+  }
+
+  function schedulePop() {
+    if (!running) return;
+    const interval = getPopInterval();
+    // sometimes pop two at higher difficulty
+    const jitter = interval * (0.6 + Math.random() * 0.8);
+    popTimerId = setTimeout(popMole, jitter);
+
+    // extra mole at high difficulty
+    if (getDifficulty() > 0.5 && Math.random() < getDifficulty() * 0.4) {
+      setTimeout(() => { if (running) popMole(); }, jitter * 0.3 + Math.random() * 200);
+    }
+  }
+
+  // --- Game flow ---
+  function startGame() {
+    clearInterval(gameTimerId);clearTimeout(popTimerId);
+    score = 0;
+    timeLeft = GAME_TIME;
+    running = true;
+    activeMoles.clear();
+    startTime = Date.now();
+    scoreEl.textContent = '0';
+    timerEl.textContent = GAME_TIME;
+
+    startOverlay.classList.remove('show');
+    overOverlay.classList.remove('show');
+
+    // reset all moles
+    holeEls.forEach(h => {
+      const m = h.querySelector('.mole');
+      m.classList.remove('show', 'whacked');
+    });
+
+    updateLevelPips();
+
+    // countdown
+    gameTimerId = setInterval(() => {
+      timeLeft--;
+      timerEl.textContent = Math.max(0, timeLeft);
+      updateLevelPips();
+      if (timeLeft <= 0) endGame();
+    }, 1000);
+
+    // start popping
+    schedulePop();
+
+    // continuous level pip update
+    requestAnimationFrame(pipLoop);
+  }
+
+  function pipLoop() {
+    if (!running) return;
+    updateLevelPips();
+    requestAnimationFrame(pipLoop);
+  }
+
+  function endGame() {
+    running = false;
+    clearInterval(gameTimerId);
+    clearTimeout(popTimerId);
+
+    // hide all active moles
+    activeMoles.forEach(idx => {
+      holeEls[idx].querySelector('.mole').classList.remove('show');
+    });
+    activeMoles.clear();
+
+    if (score > best) {
+      best = score;
+      localStorage.setItem('mole_best', best);
+      bestEl.textContent = best;
+    }
+
+    let msg = '得分：' + score;
+    if (score >= 30) msg += '  🏆 太厉害了！';
+    else if (score >= 20) msg += '  👏 非常棒！';
+    else if (score >= 10) msg += '  👍 不错哦！';
+    finalText.textContent = msg;
+    overOverlay.classList.add('show');
+  }
+
+  // --- Buttons ---
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('restartBtn').addEventListener('click', startGame);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !running) startGame();
+  });
+})();
+</script>
+<div style="margin-top:18px;display:flex;justify-content:center;position:relative;z-index:1;">
+  <a class="back-link" href="index.html">🏠 返回首页</a>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>李子熙键盘大作战</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #130a24;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    color: #e0d8ef;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .title {
+    font-size: 28px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #c084fc, #a855f7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 3px;
+  }
+
+  .back-link{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:12px 30px;border-radius:24px;
+    background:linear-gradient(135deg,#6d28d9,#4c1d95);
+    border:2px solid rgba(196,181,253,0.5);
+    color:#ede9fe;font-size:20px;font-weight:800;letter-spacing:3px;
+    cursor:pointer;text-decoration:none;transition:all .25s;
+    box-shadow:0 4px 20px rgba(109,40,217,0.4),0 0 40px rgba(139,92,246,0.15);
+    font-family:inherit;line-height:1;
+  }
+  .back-link:hover{
+    background:linear-gradient(135deg,#7c3aed,#5b21b6);
+    border-color:#ddd6fe;color:#fff;
+    box-shadow:0 6px 28px rgba(124,58,237,0.6),0 0 60px rgba(139,92,246,0.25);
+    transform:translateY(-2px);
+  }
+  .back-link:active{transform:translateY(0)}
+
+  .stat-box .label { color: #9580b8; }
+  .stat-box .value { font-weight: 700; font-size: 18px; color: #c084fc; min-width: 24px; text-align: right; }
+  .stat-box.lives .value { color: #f87171; letter-spacing: 2px; }
+  .stat-box.combo .value { color: #facc15; }
+  .stat-box.best .value { color: #e9d5ff; }
+
+  /* game area */
+  .game-area {
+    position: relative;
+    width: 720px;
+    height: 420px;
+    background: linear-gradient(180deg, #1a0e30 0%, #130a24 100%);
+    border: 2px solid rgba(168, 85, 247, 0.15);
+    border-radius: 16px;
+    box-shadow: 0 0 60px rgba(168, 85, 247, 0.1);
+    overflow: hidden;
+  }
+
+  /* defense line */
+  .defense-line {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: linear-gradient(180deg, transparent, #c084fc, transparent);
+    z-index: 5;
+    opacity: 0.6;
+  }
+
+  /* enemies */
+  .enemy {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: none;
+    z-index: 3;
+    cursor: default;
+  }
+
+  .enemy-inner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .enemy-body {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 800;
+    color: #fff;
+    text-transform: uppercase;
+    position: relative;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    z-index: 2;
+  }
+
+  /* enemy types */
+  .enemy-body.type-letter {
+    background: linear-gradient(135deg, #7c3aed, #a855f7);
+    border: 2px solid rgba(200, 160, 255, 0.3);
+  }
+  .enemy-body.type-number {
+    background: linear-gradient(135deg, #2563eb, #60a5fa);
+    border: 2px solid rgba(120, 180, 255, 0.3);
+  }
+  .enemy-body.type-symbol {
+    background: linear-gradient(135deg, #dc2626, #f87171);
+    border: 2px solid rgba(255, 140, 140, 0.3);
+  }
+  .enemy-body.type-word {
+    background: linear-gradient(135deg, #059669, #34d399);
+    border: 2px solid rgba(100, 230, 160, 0.3);
+    border-radius: 10px;
+    font-size: 14px;
+    width: auto;
+    padding: 0 14px;
+    letter-spacing: 1px;
+  }
+
+  /* Wings */
+  .wing {
+    position: absolute;
+    top: 50%;
+    width: 22px;
+    height: 28px;
+    z-index: 1;
+    opacity: 0.6;
+  }
+  .wing::before, .wing::after {
+    content: '';
+    position: absolute;
+    border-radius: 50% 50% 50% 0;
+    background: rgba(200, 170, 255, 0.25);
+    border: 1px solid rgba(200, 170, 255, 0.35);
+  }
+  .wing::before {
+    width: 18px;
+    height: 24px;
+    top: -12px;
+  }
+  .wing::after {
+    width: 14px;
+    height: 18px;
+    top: -8px;
+    opacity: 0.7;
+  }
+  .wing-left {
+    right: 100%;
+    transform: translateY(-50%);
+  }
+  .wing-left::before {
+    right: 0;
+    transform: rotate(-20deg);
+    transform-origin: bottom right;
+    animation: flapLeft 0.35s ease-in-out infinite alternate;
+  }
+  .wing-left::after {
+    right: 4px;
+    top: -6px;
+    transform: rotate(-30deg);
+    transform-origin: bottom right;
+    animation: flapLeftSmall 0.35s ease-in-out infinite alternate;
+  }
+  .wing-right {
+    left: 100%;
+    transform: translateY(-50%);
+  }
+  .wing-right::before {
+    left: 0;
+    transform: rotate(20deg) scaleX(-1);
+    transform-origin: bottom left;
+    animation: flapRight 0.35s ease-in-out infinite alternate;
+  }
+  .wing-right::after {
+    left: 4px;
+    top: -6px;
+    transform: rotate(30deg) scaleX(-1);
+    transform-origin: bottom left;
+    animation: flapRightSmall 0.35s ease-in-out infinite alternate;
+  }
+
+  @keyframes flapLeft {
+    0%   { transform: rotate(-15deg); }
+    100% { transform: rotate(-35deg); }
+  }
+  @keyframes flapLeftSmall {
+    0%   { transform: rotate(-25deg); }
+    100% { transform: rotate(-40deg); }
+  }
+  @keyframes flapRight {
+    0%   { transform: rotate(15deg) scaleX(-1); }
+    100% { transform: rotate(35deg) scaleX(-1); }
+  }
+  @keyframes flapRightSmall {
+    0%   { transform: rotate(25deg) scaleX(-1); }
+    100% { transform: rotate(40deg) scaleX(-1); }
+  }
+
+  /* bobbing float */
+  .enemy-inner {
+    animation: float 1.8s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-5px); }
+  }
+
+  /* targeted enemy glow */
+  .enemy.targeted .enemy-body {
+    box-shadow: 0 0 24px rgba(250, 204, 21, 0.6), 0 0 48px rgba(250, 204, 21, 0.2);
+    border-color: #facc15;
+  }
+
+  /* enemy destroy effect */
+  .enemy.destroying {
+    animation: destroyPop 0.35s ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes destroyPop {
+    0%   { transform: scale(1); opacity: 1; }
+    40%  { transform: scale(1.4); opacity: 0.8; }
+    100% { transform: scale(0.2); opacity: 0; }
+  }
+
+  /* particles */
+  .particle {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .particle.burst {
+    animation: particleBurst 0.5s ease-out forwards;
+  }
+  @keyframes particleBurst {
+    0%   { opacity: 1; transform: translate(0, 0) scale(1); }
+    100% { opacity: 0; transform: translate(var(--px), var(--py)) scale(0); }
+  }
+
+  /* feather burst on destroy */
+  .feather {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+    z-index: 10;
+    opacity: 0.8;
+  }
+  .feather::before {
+    content: '';
+    display: block;
+    width: 8px;
+    height: 12px;
+    background: rgba(200, 170, 255, 0.5);
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(var(--fr));
+  }
+  .feather.burst {
+    animation: featherBurst 0.6s ease-out forwards;
+  }
+  @keyframes featherBurst {
+    0%   { opacity: 0.9; transform: translate(0, 0) rotate(0deg); }
+    100% { opacity: 0; transform: translate(var(--px), var(--py)) rotate(var(--fr)); }
+  }
+
+  /* score popup */
+  .score-popup {
+    position: absolute;
+    font-size: 18px;
+    font-weight: 800;
+    pointer-events: none;
+    z-index: 10;
+    opacity: 0;
+  }
+  .score-popup.show {
+    animation: scoreFly 0.7s ease-out forwards;
+  }
+  @keyframes scoreFly {
+    0%   { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-40px) scale(0.8); }
+  }
+
+  /* keyboard hint */
+  .keyboard-hint {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 0 16px;
+    background: linear-gradient(180deg, transparent, rgba(26, 14, 48, 0.9));
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  .key-cap {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: rgba(168, 85, 247, 0.1);
+    border: 1px solid rgba(168, 85, 247, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: #6b5a85;
+    transition: all 0.1s;
+  }
+  .key-cap.highlight {
+    background: rgba(168, 85, 247, 0.4);
+    border-color: #c084fc;
+    color: #e9d5ff;
+    box-shadow: 0 0 12px rgba(168, 85, 247, 0.3);
+  }
+  .key-cap.pressed {
+    background: #a855f7;
+    border-color: #c084fc;
+    color: #fff;
+    transform: scale(0.92);
+    box-shadow: 0 0 16px rgba(168, 85, 247, 0.5);
+  }
+
+  /* mode selector */
+  .mode-bar {
+    margin-top: 12px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .mode-btn {
+    padding: 6px 16px;
+    border-radius: 6px;
+    border: 1px solid rgba(168, 85, 247, 0.25);
+    background: rgba(168, 85, 247, 0.08);
+    color: #9580b8;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .mode-btn:hover { background: rgba(168, 85, 247, 0.15); color: #c084fc; }
+  .mode-btn.active {
+    background: rgba(168, 85, 247, 0.3);
+    border-color: #a855f7;
+    color: #e9d5ff;
+    font-weight: 600;
+  }
+
+  /* overlay */
+  .overlay {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: rgba(19, 10, 36, 0.88);
+    border-radius: 16px;
+    z-index: 20;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+
+  .overlay-title {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: 2px;
+  }
+  .overlay-title.ready {
+    background: linear-gradient(135deg, #c084fc, #a855f7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .overlay-title.over { color: #f87171; }
+
+  .overlay-sub { font-size: 14px; color: #9580b8; text-align: center; line-height: 1.6; }
+  .overlay-sub kbd {
+    display: inline-block;
+    background: rgba(168, 85, 247, 0.2);
+    border: 1px solid rgba(168, 85, 247, 0.3);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: inherit;
+    font-size: 12px;
+    color: #c084fc;
+  }
+
+  .btn {
+    margin-top: 4px;
+    padding: 10px 32px;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    background: linear-gradient(135deg, #c084fc, #a855f7);
+    color: #fff;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(168,85,247,0.4); }
+  .btn:active { transform: translateY(0); }
+
+  /* screen shake */
+  .shake {
+    animation: shake 0.3s ease-in-out;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translate(0); }
+    20%  { transform: translate(-4px, 2px); }
+    40%  { transform: translate(4px, -2px); }
+    60%  { transform: translate(-2px, 4px); }
+    80%  { transform: translate(2px, -4px); }
+  }
+
+  /* combo display */
+  .combo-display {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    font-size: 14px;
+    color: #facc15;
+    font-weight: 700;
+    z-index: 6;
+    opacity: 0;
+    transition: opacity 0.2s;
+    text-shadow: 0 0 12px rgba(250, 204, 21, 0.4);
+  }
+  .combo-display.show { opacity: 1; }
+
+  /* miss flash */
+  .miss-flash {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(248, 113, 113, 0.1);
+    border-radius: 16px;
+    pointer-events: none;
+    z-index: 15;
+    opacity: 0;
+  }
+  .miss-flash.show {
+    animation: missFlash 0.3s ease-out forwards;
+  }
+  @keyframes missFlash {
+    0%   { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  @media (max-width: 760px) {
+    .game-area { width: 96vw; height: 380px; }
+    .header { gap: 10px; }
+    .title { font-size: 22px; letter-spacing: 2px; }
+
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="title">李子熙键盘大作战</div>
+  <div class="stat-box">
+    <span class="label">分数</span>
+    <span class="value" id="score">0</span>
+  </div>
+  <div class="stat-box combo">
+    <span class="label">连击</span>
+    <span class="value" id="combo">0</span>
+  </div>
+  <div class="stat-box lives">
+    <span class="label">生命</span>
+    <span class="value" id="lives">♥♥♥♥♥</span>
+  </div>
+  <div class="stat-box best">
+    <span class="label">最高</span>
+    <span class="value" id="best">0</span>
+  </div>
+</div>
+
+<div class="game-area" id="gameArea">
+  <div class="defense-line"></div>
+  <div class="combo-display" id="comboDisplay"></div>
+  <div class="miss-flash" id="missFlash"></div>
+
+  <div class="overlay show" id="startOverlay">
+    <div class="overlay-title ready">李子熙键盘大作战</div>
+    <div class="overlay-sub">
+      带翅膀的字母精灵来袭！按下对应按键消灭它们<br>
+      <kbd>A-Z</kbd> 字母精灵 <kbd>0-9</kbd> 数字精灵 <kbd>符号</kbd> 符号精灵<br>
+      入门模式速度很慢，放心挑战 ↓
+    </div>
+    <button class="btn" id="startBtn">开始战斗</button>
+  </div>
+
+  <div class="overlay" id="overOverlay">
+    <div class="overlay-title over">战斗结束</div>
+    <div class="overlay-sub" id="finalText">得分：0</div>
+    <button class="btn" id="restartBtn">再来一局</button>
+  </div>
+
+  <div class="keyboard-hint" id="kbHint"></div>
+</div>
+
+<div class="mode-bar" id="modeBar">
+  <button class="mode-btn active" data-mode="easy">🟢 入门 (仅字母)</button>
+  <button class="mode-btn" data-mode="normal">🟡 进阶 (字母+数字)</button>
+  <button class="mode-btn" data-mode="hard">🔴 大师 (字母+数字+符号)</button>
+  <button class="mode-btn" data-mode="words">📝 单词模式</button>
+</div>
+
+<script>
+(() => {
+  // --- Config (newbie-friendly defaults) ---
+  const LIVES_MAX = 7;
+  const GAME_TIME = 60;
+  const BASE_SPAWN = 3200;
+  const MIN_SPAWN = 800;
+  const BASE_SPEED = 0.18;
+  const MAX_SPEED = 1.4;
+  const RAMP_TIME = 65000;
+
+  // --- Character sets ---
+  const LETTERS = 'qwertyuiopasdfghjklzxcvbnm';
+  const NUMBERS = '0123456789';
+  const SYMBOLS = '-=[];\',./`';
+  const WORDS = ['cat','dog','red','blue','sun','moon','star','fish','bird','tree','book','code','key','game','play','fun','run','jump','fast','slow','big','yes','no','go','up','do','it','if','or','be','an','we','he','so','hi','ok','wow','aha','hey','cool','nice','good','bad','old','new','hot','love','like','hope','live','give','take','make','find','tell','ask','try','use','get','has','had','did','let','say','put','may','set','cut','hit','eat','the','and','but','for','not','you','all','can','her','was','one','our','out','day','too','any','how','man','own','see','way','who','now','oil','sit','few','map','tip','top','box','six','ten','art','age','air'];
+
+  const ROWS = ['1234567890','qwertyuiop','asdfghjkl','zxcvbnm'];
+
+  // --- Elements ---
+  const gameArea = document.getElementById('gameArea');
+  const scoreEl = document.getElementById('score');
+  const comboEl = document.getElementById('combo');
+  const livesEl = document.getElementById('lives');
+  const bestEl = document.getElementById('best');
+  const comboDisplay = document.getElementById('comboDisplay');
+  const missFlash = document.getElementById('missFlash');
+  const startOverlay = document.getElementById('startOverlay');
+  const overOverlay = document.getElementById('overOverlay');
+  const finalText = document.getElementById('finalText');
+  const kbHint = document.getElementById('kbHint');
+
+  // --- Build keyboard hint ---
+  const keyEls = {};
+  ROWS.forEach(row => {
+    const rowDiv = document.createElement('div');
+    rowDiv.style.display = 'flex';
+    rowDiv.style.gap = '3px';
+    rowDiv.style.justifyContent = 'center';
+    for (const ch of row) {
+      const k = document.createElement('div');
+      k.className = 'key-cap';
+      k.textContent = ch.toUpperCase();
+      k.dataset.key = ch;
+      rowDiv.appendChild(k);
+      keyEls[ch] = k;
+    }
+    kbHint.appendChild(rowDiv);
+  });
+
+  // --- State ---
+  let mode = 'easy';
+  let score, combo, maxCombo, lives, running, startTime;
+  let gameTimerId, spawnTimerId, rafId;
+  let enemies = [];
+  let enemyIdCounter = 0;
+  let best = parseInt(localStorage.getItem('kbattle_best') || '0', 10);
+  bestEl.textContent = best;
+
+  // --- Mode selection ---
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (running) return;
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      mode = btn.dataset.mode;
+    });
+  });
+
+  // --- Helpers ---
+  function getDifficulty() {
+    if (!startTime) return 0;
+    return Math.min(1, (Date.now() - startTime) / RAMP_TIME);
+  }
+  function getSpawnInterval() {
+    return Math.max(MIN_SPAWN, BASE_SPAWN - (BASE_SPAWN - MIN_SPAWN) * getDifficulty());
+  }
+  function getEnemySpeed() {
+    return BASE_SPEED + (MAX_SPEED - BASE_SPEED) * getDifficulty();
+  }
+  function randChar(s) { return s[Math.floor(Math.random() * s.length)]; }
+  function randomColor() {
+    const c = ['#a855f7','#c084fc','#7c3aed','#60a5fa','#f87171','#34d399','#facc15'];
+    return c[Math.floor(Math.random() * c.length)];
+  }
+  function updateLivesDisplay() {
+    livesEl.textContent = '♥'.repeat(Math.max(0, lives));
+  }
+
+  // --- Spawn enemy ---
+  function spawnEnemy() {
+    if (!running) return;
+    const areaW = gameArea.offsetWidth;
+    const areaH = gameArea.offsetHeight;
+    const margin = 90;
+
+    let label, type, charNeeded;
+    if (mode === 'words') {
+      label = WORDS[Math.floor(Math.random() * WORDS.length)];
+      type = 'word';
+      charNeeded = label;
+    } else {
+      let pool = LETTERS;
+      if (mode === 'normal') pool += NUMBERS;
+      if (mode === 'hard') pool += NUMBERS + SYMBOLS;
+      charNeeded = randChar(pool);
+      label = charNeeded;
+      if (LETTERS.includes(charNeeded)) type = 'letter';
+      else if (NUMBERS.includes(charNeeded)) type = 'number';
+      else type = 'symbol';
+    }
+
+    const el = document.createElement('div');
+    el.className = 'enemy';
+    el.innerHTML = `
+      <div class="enemy-inner">
+        <div class="wing wing-left"></div>
+        <div class="enemy-body type-${type}">${label.toUpperCase()}</div>
+        <div class="wing wing-right"></div>
+      </div>`;
+    el.style.left = (areaW - 60) + 'px';
+    el.style.top = (margin + Math.random() * (areaH - margin - 60)) + 'px';
+    // random float phase offset
+    el.querySelector('.enemy-inner').style.animationDelay = (Math.random() * -1.8) + 's';
+    gameArea.appendChild(el);
+
+    enemies.push({
+      id: enemyIdCounter++,
+      el, label: charNeeded, type,
+      x: areaW - 60,
+      y: parseFloat(el.style.top),
+      typed: 0, alive: true,
+    });
+  }
+
+  // --- Effects ---
+  function burstParticles(x, y, color) {
+    for (let i = 0; i < 8; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.style.left = x + 'px';
+      p.style.top = y + 'px';
+      p.style.background = color;
+      const a = (Math.PI * 2 / 8) * i + Math.random() * 0.5;
+      const d = 30 + Math.random() * 40;
+      p.style.setProperty('--px', Math.cos(a) * d + 'px');
+      p.style.setProperty('--py', Math.sin(a) * d + 'px');
+      gameArea.appendChild(p);
+      p.classList.add('burst');
+      setTimeout(() => p.remove(), 500);
+    }
+  }
+
+  function burstFeathers(x, y) {
+    for (let i = 0; i < 5; i++) {
+      const f = document.createElement('div');
+      f.className = 'feather';
+      f.style.left = x + 'px';
+      f.style.top = y + 'px';
+      const a = Math.random() * Math.PI * 2;
+      const d = 25 + Math.random() * 35;
+      f.style.setProperty('--px', Math.cos(a) * d + 'px');
+      f.style.setProperty('--py', Math.sin(a) * d + 'px');
+      f.style.setProperty('--fr', Math.random() * 360 + 'deg');
+      gameArea.appendChild(f);
+      f.classList.add('burst');
+      setTimeout(() => f.remove(), 600);
+    }
+  }
+
+  function showScorePopup(x, y, text, color) {
+    const sp = document.createElement('div');
+    sp.className = 'score-popup';
+    sp.textContent = text;
+    sp.style.left = x + 'px';
+    sp.style.top = y + 'px';
+    sp.style.color = color || '#c084fc';
+    gameArea.appendChild(sp);
+    sp.classList.add('show');
+    setTimeout(() => sp.remove(), 700);
+  }
+
+  function screenShake() {
+    gameArea.classList.remove('shake');
+    void gameArea.offsetWidth;
+    gameArea.classList.add('shake');
+    setTimeout(() => gameArea.classList.remove('shake'), 300);
+  }
+
+  function missFlashShow() {
+    missFlash.classList.remove('show');
+    void missFlash.offsetWidth;
+    missFlash.classList.add('show');
+  }
+
+  // --- Destroy enemy ---
+  function destroyEnemy(enemy) {
+    if (!enemy.alive) return;
+    enemy.alive = false;
+
+    const rect = enemy.el.getBoundingClientRect();
+    const areaRect = gameArea.getBoundingClientRect();
+    const cx = rect.left - areaRect.left + rect.width / 2;
+    const cy = rect.top - areaRect.top + rect.height / 2;
+
+    enemy.el.classList.add('destroying');
+    burstParticles(cx, cy, randomColor());
+    burstFeathers(cx, cy);
+
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+    comboEl.textContent = combo;
+
+    const multiplier = Math.min(5, 1 + Math.floor(combo / 5));
+    const pts = 1 * multiplier;
+    score += pts;
+    scoreEl.textContent = score;
+
+    const color = combo >= 20 ? '#facc15' : combo >= 10 ? '#c084fc' : '#a78bca';
+    let txt = '+' + pts;
+    if (combo >= 10) txt += ' x' + multiplier;
+    showScorePopup(cx - 10, cy - 30, txt, color);
+
+    if (combo >= 5) {
+      comboDisplay.textContent = combo + ' 连击！';
+      comboDisplay.classList.add('show');
+    }
+
+    setTimeout(() => {
+      enemy.el.remove();
+      enemies = enemies.filter(e => e.id !== enemy.id);
+    }, 350);
+  }
+
+  // --- Enemy reaches defense line ---
+  function enemyReached(enemy) {
+    if (!enemy.alive) return;
+    enemy.alive = false;
+    lives--;
+    combo = 0;
+    comboEl.textContent = '0';
+    comboDisplay.classList.remove('show');
+    updateLivesDisplay();
+    screenShake();
+    missFlashShow();
+
+    enemy.el.style.opacity = '0.3';
+    setTimeout(() => {
+      enemy.el.remove();
+      enemies = enemies.filter(e => e.id !== enemy.id);
+    }, 200);
+
+    if (lives <= 0) endGame();
+  }
+
+  // --- Input ---
+  function processKey(key) {
+    if (!running) return;
+    const lowerKey = key.toLowerCase();
+
+    if (keyEls[lowerKey]) {
+      keyEls[lowerKey].classList.add('pressed');
+      setTimeout(() => keyEls[lowerKey].classList.remove('pressed'), 150);
+    }
+
+    if (mode === 'words') {
+      const target = enemies.find(e => e.alive && e.label[e.typed] === lowerKey);
+      if (target) {
+        target.typed++;
+        const body = target.el.querySelector('.enemy-body');
+        const typed = target.label.substring(0, target.typed);
+        const rest = target.label.substring(target.typed);
+        body.innerHTML = `<span style="color:#facc15">${typed.toUpperCase()}</span>${rest.toUpperCase()}`;
+        if (target.typed >= target.label.length) {
+          destroyEnemy(target);
+        } else {
+          target.el.classList.add('targeted');
+        }
+      } else {
+        combo = 0; comboEl.textContent = '0'; comboDisplay.classList.remove('show');
+        missFlashShow();
+      }
+    } else {
+      const target = enemies.find(e => e.alive && e.label.toLowerCase() === lowerKey);
+      if (target) {
+        destroyEnemy(target);
+      } else {
+        combo = 0; comboEl.textContent = '0'; comboDisplay.classList.remove('show');
+        missFlashShow();
+      }
+    }
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !running) { startGame(); return; }
+    if (!running) return;
+    e.preventDefault();
+    if (e.key.length > 1 && e.key !== 'Backspace') return;
+    if (e.key === 'Backspace') return;
+    processKey(e.key);
+  });
+
+  // --- Highlight keys ---
+  function updateKeyHighlights() {
+    Object.values(keyEls).forEach(k => k.classList.remove('highlight'));
+    if (mode === 'words') {
+      enemies.forEach(e => {
+        if (e.alive && e.typed < e.label.length) {
+          const ch = e.label[e.typed];
+          if (keyEls[ch]) keyEls[ch].classList.add('highlight');
+        }
+      });
+    } else {
+      enemies.forEach(e => {
+        if (e.alive && keyEls[e.label.toLowerCase()]) {
+          keyEls[e.label.toLowerCase()].classList.add('highlight');
+        }
+      });
+    }
+  }
+
+  // --- Game loop ---
+  function gameLoop() {
+    if (!running) return;
+    const speed = getEnemySpeed();
+    enemies.forEach(e => {
+      if (!e.alive) return;
+      e.x -= speed;
+      e.el.style.left = e.x + 'px';
+      if (e.x < -60) enemyReached(e);
+    });
+    updateKeyHighlights();
+    rafId = requestAnimationFrame(gameLoop);
+  }
+
+  // --- Spawn scheduler ---
+  function scheduleSpawn() {
+    if (!running) return;
+    const interval = getSpawnInterval();
+    const jitter = interval * (0.7 + Math.random() * 0.6);
+    spawnTimerId = setTimeout(() => {
+      spawnEnemy();
+      if (getDifficulty() > 0.5 && Math.random() < getDifficulty() * 0.25) {
+        setTimeout(() => { if (running) spawnEnemy(); }, 300 + Math.random() * 400);
+      }
+      scheduleSpawn();
+    }, jitter);
+  }
+
+  // --- Start / End ---
+  function startGame() {
+    clearInterval(gameTimerId);clearTimeout(spawnTimerId);
+    if(rafId)cancelAnimationFrame(rafId);
+    score = 0; combo = 0; maxCombo = 0;
+    lives = LIVES_MAX;
+    running = true;
+    startTime = Date.now();
+    scoreEl.textContent = '0'; comboEl.textContent = '0';
+    updateLivesDisplay();
+    comboDisplay.classList.remove('show');
+    enemies.forEach(e => e.el.remove());
+    enemies = [];
+    startOverlay.classList.remove('show');
+    overOverlay.classList.remove('show');
+    scheduleSpawn();
+    gameTimerId = setInterval(() => {
+      if (!running) return;
+      // time display removed; end via lives only for gentler feel
+    }, 1000);
+    rafId = requestAnimationFrame(gameLoop);
+  }
+
+  function endGame() {
+    running = false;
+    clearInterval(gameTimerId);
+    clearTimeout(spawnTimerId);
+    cancelAnimationFrame(rafId);
+    comboDisplay.classList.remove('show');
+    Object.values(keyEls).forEach(k => k.classList.remove('highlight', 'pressed'));
+
+    if (score > best) {
+      best = score;
+      localStorage.setItem('kbattle_best', best);
+      bestEl.textContent = best;
+    }
+
+    let msg = '得分：' + score;
+    msg += '<br>最大连击：' + maxCombo;
+    if (score >= 200) msg += '<br>🏆 键盘大师！';
+    else if (score >= 100) msg += '<br>👏 高手过招！';
+    else if (score >= 50) msg += '<br>👍 越来越快了！';
+    else msg += '<br>💪 继续加油！';
+    finalText.innerHTML = msg;
+    overOverlay.classList.add('show');
+  }
+
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('restartBtn').addEventListener('click', startGame);
+})();
+</script>
+<div style="margin-top:18px;display:flex;justify-content:center;position:relative;z-index:1;">
+  <a class="back-link" href="index.html">🏠 返回首页</a>
+</div>
+
+</body>
+</html>
